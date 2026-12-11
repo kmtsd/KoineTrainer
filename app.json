@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Koine Trainer",
+    "slug": "koine-trainer",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "koinetrainer",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.koinetrainer.app"
+    },
+    "android": {
+      "package": "com.koinetrainer.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#F5F0E6"
+      }
+    }
+  }
+}
