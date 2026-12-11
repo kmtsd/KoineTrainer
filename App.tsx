@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 
-type Tab = 'Today' | 'Learn' | 'Progress' | 'Profile';
+type Tab = 'Today' | 'Learn' | 'Reference' | 'Progress' | 'Profile';
 type Level = 1 | 2;
 type StudyCategory = 'Nouns' | 'Verbs' | 'Participles' | 'Eimi';
 type VerbVoice = 'Active' | 'Middle/passive' | 'Middle' | 'Passive';
@@ -22,7 +22,7 @@ type Question = {
   options: string[];
 };
 
-const tabs: Tab[] = ['Today', 'Learn', 'Progress', 'Profile'];
+const tabs: Tab[] = ['Today', 'Learn', 'Reference', 'Progress', 'Profile'];
 
 // Level 1 introduces the first-declension eta pattern and second-declension
 // masculine and neuter patterns. Endings are presented without an article.
@@ -209,9 +209,9 @@ const participleCases: [string, ParticipleQuestion['number']][] = [
 
 const participleParadigms: ParticipleParadigm[] = [
   { tense: 'Present', voice: 'Active', referenceForms: 'λύων · λύουσα · λῦον', endings: {
-    Masculine: ['-ων', '-οντος', '-οντι', '-οντα', '-οντες', '-οντων', '-ουσι(ν)', '-οντας'],
+    Masculine: ['-ων', '-οντος', '-οντι', '-οντα', '-οντες', '-όντων', '-ουσιν', '-οντας'],
     Feminine: ['-ουσα', '-ούσης', '-ούσῃ', '-ούσαν', '-οῦσαι', '-ουσῶν', '-ούσαις', '-ούσας'],
-    Neuter: ['-ον', '-οντος', '-οντι', '-ον', '-οντα', '-οντων', '-ουσι(ν)', '-οντα'],
+    Neuter: ['-ον', '-οντος', '-οντι', '-ον', '-οντα', '-όντων', '-ουσιν', '-οντα'],
   }, forms: participleForms(
     'λύων|λύοντος|λύοντι|λύοντα|λύοντες|λυόντων|λύουσιν|λύοντας',
     'λύουσα|λυούσης|λυούσῃ|λυούσαν|λυοῦσαι|λυουσῶν|λυούσαις|λυούσας',
@@ -457,6 +457,33 @@ const lambanoVerbQuestions: VerbQuestion[] = verbQuestions.flatMap((question) =>
   return [{ ...question, answer: forms[personIndex], options: [...new Set(forms)] }];
 });
 const lambanoTenseNames = [...new Set(lambanoVerbQuestions.map(({ tense }) => tense))];
+
+function verbReferenceSegments(question: VerbQuestion, verb: LevelTwoVerb) {
+  const index = persons.findIndex((person, personIndex) => person === question.person && (personIndex < 3 ? 'Singular' : 'Plural') === question.number);
+  if (verb === 'λαμβάνω' && question.tense === 'Aorist' && question.voice === 'Active') {
+    return { connection: ['ο', 'ε', 'ε', 'ο', 'ε', 'ο'][index], ending: ['ν', 'ς', '', 'μεν', 'τε', 'ν'][index] };
+  }
+  if (verb === 'λαμβάνω' && question.tense === 'Aorist' && question.voice === 'Middle') {
+    return { connection: ['ο', 'ο', 'ε', 'ο', 'ε', 'ο'][index], ending: ['μην', 'υ', 'το', 'μεθα', 'σθε', 'ντο'][index] };
+  }
+  if (question.tense === 'Present' || question.tense === 'Imperfect' || question.tense === 'Future') {
+    if (question.tense !== 'Imperfect' && question.voice === 'Active') {
+      return { connection: ['', 'ε', 'ε', 'ο', 'ε', 'ο'][index], ending: ['ω', 'ις', 'ι', 'μεν', 'τε', 'υσιν'][index] };
+    }
+    if (question.tense !== 'Imperfect') {
+      return { connection: ['ο', '', 'ε', 'ο', 'ε', 'ο'][index], ending: ['μαι', 'ῃ', 'ται', 'μεθα', 'σθε', 'νται'][index] };
+    }
+    if (question.voice === 'Active') {
+      return { connection: ['ο', 'ε', 'ε', 'ο', 'ε', 'ο'][index], ending: ['ν', 'ς', '', 'μεν', 'τε', 'ν'][index] };
+    }
+    return { connection: ['ο', 'ο', 'ε', 'ο', 'ε', 'ο'][index], ending: ['μην', 'υ', 'το', 'μεθα', 'σθε', 'ντο'][index] };
+  }
+  if (verb === 'λαμβάνω' && question.tense === 'Perfect' && question.voice === 'Active') {
+    return { connection: '', ending: ['α', 'ας', 'ε', 'αμεν', 'ατε', 'ασιν'][index] };
+  }
+  return { connection: '', ending: question.ending };
+}
+
 const lambanoParticipleForms: Record<string, Record<ParticipleGender, string[]>> = {
   'Present:Active': {
     Masculine: ['λαμβάνων', 'λαμβάνοντος', 'λαμβάνοντι', 'λαμβάνοντα', 'λαμβάνοντες', 'λαμβανόντων', 'λαμβάνουσιν', 'λαμβάνοντας'],
@@ -484,16 +511,22 @@ const lambanoParticipleForms: Record<string, Record<ParticipleGender, string[]>>
     Neuter: ['ληφθέν', 'ληφθέντος', 'ληφθέντι', 'ληφθέν', 'ληφθέντα', 'ληφθέντων', 'ληφθεῖσιν', 'ληφθέντα'],
   },
 };
+const lambanoParticipleSecondAoristEndings = {
+  Active: participleParadigms.find((paradigm) => paradigm.tense === 'Present' && paradigm.voice === 'Active')!.endings,
+  Middle: participleParadigms.find((paradigm) => paradigm.tense === 'Present' && paradigm.voice === 'Middle/passive')!.endings,
+};
 const lambanoParticipleQuestions: ParticipleQuestion[] = participleQuestions.flatMap((question) => {
   const forms = lambanoParticipleForms[`${question.tense}:${question.voice}`]?.[question.gender];
   if (!forms) return [];
   const caseIndex = participleCases.findIndex(([grammaticalCase, number]) => grammaticalCase === question.grammaticalCase && number === question.number);
   const options = [...new Set(forms)];
+  const secondAoristEndings = question.voice === 'Active' ? lambanoParticipleSecondAoristEndings.Active : lambanoParticipleSecondAoristEndings.Middle;
   return [{
     ...question,
     referenceForms: question.tense === 'Aorist' ? 'λαβών · λαβοῦσα · λαβόν' : 'λαμβάνων · λαμβάνουσα · λαμβάνον',
     answer: forms[caseIndex],
     options,
+    ending: question.tense === 'Aorist' && question.voice !== 'Passive' ? secondAoristEndings[question.gender][caseIndex] : question.ending,
   }];
 });
 const lambanoParticipleTenseNames = ['Present', 'Aorist'];
@@ -839,6 +872,218 @@ function EimiPractice({ onBack }: { onBack: () => void }) {
   </>;
 }
 
+type NounReferenceChart = {
+  title: string;
+  declension: string;
+  gender: string;
+  rows: [string, string, string][];
+};
+
+const nounReferenceEndings: Record<string, [string, string][]> = {
+  'First declension|Feminine · η-stem': [['α', 'αι'], ['ας', 'ῶν'], ['ᾳ', 'αις'], ['αν', 'ας'], ['α', 'αι']],
+  'First declension|Feminine · α-stem': [['α', 'αι'], ['ας', 'ῶν'], ['ᾳ', 'αις'], ['αν', 'ας'], ['α', 'αι']],
+  'First declension|Masculine': [['ής', 'αί'], ['οῦ', 'ῶν'], ['ῇ', 'αῖς'], ['ήν', 'άς'], ['ά', 'αί']],
+  'Second declension|Masculine': [['ος', 'οι'], ['ου', 'ων'], ['ῳ', 'οις'], ['ον', 'ους'], ['ε', 'οι']],
+  'Second declension|Feminine': [['ος', 'οι'], ['ου', 'ων'], ['ῳ', 'οις'], ['ον', 'ους'], ['ε', 'οι']],
+  'Second declension|Neuter': [['ον', 'α'], ['ου', 'ων'], ['ῳ', 'οις'], ['ον', 'α'], ['ον', 'α']],
+  'Third declension|Masculine': [['ων', 'οντες'], ['οντος', 'οντων'], ['οντι', 'ουσιν'], ['οντα', 'οντας'], ['ον', 'οντες']],
+  'Third declension|Feminine': [['ις', 'εις'], ['εως', 'εων'], ['ει', 'εσιν'], ['ιν', 'εις'], ['ι', 'εις']],
+  'Third declension|Neuter': [['α', 'ατα'], ['ατος', 'ατων'], ['ατι', 'ασιν'], ['α', 'ατα'], ['α', 'ατα']],
+};
+const eimiReferenceEndings: Record<string, string[]> = {
+  Present: ['μί', 'εἶ', 'ἐστίν', 'ἐσμέν', 'ἐστέ', 'εἰσίν'],
+  Imperfect: ['μην', 'ς', 'ν', 'μεν', 'τε', 'σαν'],
+  Future: ['ομαι', 'ῃ', 'ται', 'όμεθα', 'εσθε', 'ονται'],
+};
+
+const nounReferenceCharts: NounReferenceChart[] = [
+  { title: 'ἡμέρα · day', declension: 'First declension', gender: 'Feminine · η-stem', rows: [
+    ['Nominative', 'ἡμέρα', 'ἡμέραι'], ['Genitive', 'ἡμέρας', 'ἡμερῶν'], ['Dative', 'ἡμέρᾳ', 'ἡμέραις'], ['Accusative', 'ἡμέραν', 'ἡμέρας'], ['Vocative', 'ἡμέρα', 'ἡμέραι'],
+  ] },
+  { title: 'καρδία · heart', declension: 'First declension', gender: 'Feminine · α-stem', rows: [
+    ['Nominative', 'καρδία', 'καρδίαι'], ['Genitive', 'καρδίας', 'καρδιῶν'], ['Dative', 'καρδίᾳ', 'καρδίαις'], ['Accusative', 'καρδίαν', 'καρδίας'], ['Vocative', 'καρδία', 'καρδίαι'],
+  ] },
+  { title: 'μαθητής · disciple', declension: 'First declension', gender: 'Masculine', rows: [
+    ['Nominative', 'μαθητής', 'μαθηταί'], ['Genitive', 'μαθητοῦ', 'μαθητῶν'], ['Dative', 'μαθητῇ', 'μαθηταῖς'], ['Accusative', 'μαθητήν', 'μαθητάς'], ['Vocative', 'μαθητά', 'μαθηταί'],
+  ] },
+  { title: 'λόγος · word', declension: 'Second declension', gender: 'Masculine', rows: [
+    ['Nominative', 'λόγος', 'λόγοι'], ['Genitive', 'λόγου', 'λόγων'], ['Dative', 'λόγῳ', 'λόγοις'], ['Accusative', 'λόγον', 'λόγους'], ['Vocative', 'λόγε', 'λόγοι'],
+  ] },
+  { title: 'ὁδός · way', declension: 'Second declension', gender: 'Feminine', rows: [
+    ['Nominative', 'ὁδός', 'ὁδοί'], ['Genitive', 'ὁδοῦ', 'ὁδῶν'], ['Dative', 'ὁδῷ', 'ὁδοῖς'], ['Accusative', 'ὁδόν', 'ὁδούς'], ['Vocative', 'ὁδέ', 'ὁδοί'],
+  ] },
+  { title: 'δῶρον · gift', declension: 'Second declension', gender: 'Neuter', rows: [
+    ['Nominative', 'δῶρον', 'δῶρα'], ['Genitive', 'δώρου', 'δώρων'], ['Dative', 'δώρῳ', 'δώροις'], ['Accusative', 'δῶρον', 'δῶρα'], ['Vocative', 'δῶρον', 'δῶρα'],
+  ] },
+  { title: 'ἄρχων · ruler', declension: 'Third declension', gender: 'Masculine', rows: [
+    ['Nominative', 'ἄρχων', 'ἄρχοντες'], ['Genitive', 'ἄρχοντος', 'ἀρχόντων'], ['Dative', 'ἄρχοντι', 'ἄρχουσιν'], ['Accusative', 'ἄρχοντα', 'ἄρχοντας'], ['Vocative', 'ἄρχον', 'ἄρχοντες'],
+  ] },
+  { title: 'πόλις · city', declension: 'Third declension', gender: 'Feminine', rows: [
+    ['Nominative', 'πόλις', 'πόλεις'], ['Genitive', 'πόλεως', 'πόλεων'], ['Dative', 'πόλει', 'πόλεσιν'], ['Accusative', 'πόλιν', 'πόλεις'], ['Vocative', 'πόλι', 'πόλεις'],
+  ] },
+  { title: 'σῶμα · body', declension: 'Third declension', gender: 'Neuter', rows: [
+    ['Nominative', 'σῶμα', 'σώματα'], ['Genitive', 'σώματος', 'σωμάτων'], ['Dative', 'σώματι', 'σώμασιν'], ['Accusative', 'σῶμα', 'σώματα'], ['Vocative', 'σῶμα', 'σώματα'],
+  ] },
+];
+
+function ChartTable({ headers, rows, endingAt, connectionAt, connectionRangeAt, prefixLengthAt }: { headers: string[]; rows: string[][]; endingAt?: (rowIndex: number, cellIndex: number) => string | undefined; connectionAt?: (rowIndex: number, cellIndex: number) => string | undefined; connectionRangeAt?: (rowIndex: number, cellIndex: number) => { start: number; length: number } | undefined; prefixLengthAt?: (rowIndex: number, cellIndex: number) => number }) {
+  return <View>
+    <View style={styles.chartHeaderRow}>{headers.map((header) => <Text key={header} style={[styles.chartHeaderCell, header === 'Case' && styles.chartCaseCell]}>{header}</Text>)}</View>
+    {rows.map((row, index) => <View key={`${row[0]}-${index}`} style={styles.chartRow}>
+      {row.map((cell, cellIndex) => {
+        let ending = endingAt?.(index, cellIndex)?.replace(/^-/, '');
+        if (ending?.includes('(ν)')) ending = ending.replace('(ν)', cell.endsWith('ν') ? 'ν' : '');
+        const connection = connectionAt?.(index, cellIndex);
+        const prefixLength = prefixLengthAt?.(index, cellIndex) ?? 0;
+        const chars = Array.from(cell);
+        const endingChars = ending ? Array.from(ending) : [];
+        const connectionChars = connection ? Array.from(connection) : [];
+        const normalize = (char: string) => char.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const normalizedEnding = endingChars.map(normalize);
+        const actualSuffix = endingChars.length ? chars.slice(-endingChars.length) : [];
+        const hasEnding = ending !== undefined && (endingChars.length === 0 || actualSuffix.map(normalize).join('') === normalizedEnding.join(''));
+        const connectionRange = connectionRangeAt?.(index, cellIndex);
+        if (hasEnding && connectionRange && connectionRange.start >= 0 && connectionRange.length > 0 && connectionRange.start + connectionRange.length <= actualSuffix.length) {
+          const base = chars.slice(0, -endingChars.length);
+          const endingBeforeConnection = actualSuffix.slice(0, connectionRange.start);
+          const connectionChars = actualSuffix.slice(connectionRange.start, connectionRange.start + connectionRange.length);
+          const endingAfterConnection = actualSuffix.slice(connectionRange.start + connectionRange.length);
+          return <Text key={`${cell}-${cellIndex}`} style={[styles.chartCell, cellIndex === 0 && styles.chartCaseCell, cellIndex > 0 && styles.chartGreekCell]}><Text style={styles.chartAugment}>{base.slice(0, prefixLength).join('')}</Text>{base.slice(prefixLength).join('')}<Text style={styles.chartEnding}>{endingBeforeConnection.join('')}</Text><Text style={styles.chartConnection}>{connectionChars.join('')}</Text><Text style={styles.chartEnding}>{endingAfterConnection.join('')}</Text></Text>;
+        }
+        const beforeEnding = hasEnding && endingChars.length ? chars.slice(0, -endingChars.length) : chars;
+        const actualConnection = beforeEnding.slice(-connectionChars.length);
+        const hasConnection = connectionChars.length > 0 && actualConnection.map(normalize).join('') === connectionChars.map(normalize).join('');
+        const base = hasConnection ? beforeEnding.slice(0, -connectionChars.length) : beforeEnding;
+        return <Text key={`${cell}-${cellIndex}`} style={[styles.chartCell, cellIndex === 0 && styles.chartCaseCell, cellIndex > 0 && styles.chartGreekCell]}><Text style={styles.chartAugment}>{base.slice(0, prefixLength).join('')}</Text>{base.slice(prefixLength).join('')}{hasConnection && <Text style={styles.chartConnection}>{actualConnection.join('')}</Text>}{hasEnding && <Text style={styles.chartEnding}>{actualSuffix.join('')}</Text>}</Text>;
+      })}
+    </View>)}
+  </View>;
+}
+
+function participleMarkerRange(question: ParticipleQuestion, verb: LevelTwoVerb) {
+  const normalize = (value: string) => Array.from(value.replace(/^-/, '').replace('(ν)', 'ν')).map((char) => char.normalize('NFD').replace(/[\u0300-\u036f]/g, '')).join('');
+  let ending = normalize(question.ending);
+  if (question.tense === 'Aorist' && verb === 'λαμβάνω' && question.voice === 'Active') ending = normalize(participleParadigms.find((paradigm) => paradigm.tense === 'Present' && paradigm.voice === 'Active')!.endings[question.gender][participleCases.findIndex(([grammaticalCase, number]) => grammaticalCase === question.grammaticalCase && number === question.number)]);
+  if (question.tense === 'Aorist' && verb === 'λαμβάνω' && question.voice === 'Middle') ending = normalize(participleParadigms.find((paradigm) => paradigm.tense === 'Present' && paradigm.voice === 'Middle/passive')!.endings[question.gender][participleCases.findIndex(([grammaticalCase, number]) => grammaticalCase === question.grammaticalCase && number === question.number)]);
+  let length: number | undefined;
+  if (question.tense === 'Present' && question.voice === 'Active') {
+    if (ending.startsWith('ων')) length = 2;
+    else if (ending.startsWith('ον')) length = ending.length === 2 ? 2 : 3;
+    else if (ending.startsWith('ου')) length = 3;
+  } else if (question.tense === 'Present' && question.voice === 'Middle/passive') {
+    if (ending.startsWith('ομεν')) length = 4;
+  } else if (question.tense === 'Future' && question.voice === 'Active') {
+    if (ending.startsWith('σων')) length = 3;
+    else if (ending.startsWith('σον')) length = ending.length === 3 ? 3 : 4;
+    else if (ending.startsWith('σου')) length = 4;
+  } else if (question.tense === 'Future' && question.voice === 'Middle') {
+    if (ending.startsWith('σομεν')) length = 5;
+  } else if (question.tense === 'Future' && question.voice === 'Passive') {
+    if (ending.startsWith('θησομεν')) length = 7;
+  } else if (question.tense === 'Aorist' && question.voice === 'Active') {
+    if (ending.startsWith('ων')) length = 2;
+    else if (ending.startsWith('ον')) length = ending.length === 2 ? 2 : 3;
+    else if (ending.startsWith('ου')) length = 3;
+    else if (ending.startsWith('σας')) length = 2;
+    else if (ending.startsWith('σαν')) length = ending.length === 3 ? 3 : 4;
+    else if (ending.startsWith('σασ')) length = 3;
+  } else if (question.tense === 'Aorist' && question.voice === 'Middle') {
+    if (ending.startsWith('ομεν')) length = 4;
+    else if (ending.startsWith('αμεν')) length = 4;
+  } else if (question.tense === 'Aorist' && question.voice === 'Passive') {
+    if (ending.startsWith('ει')) length = ending.startsWith('εισ') ? 3 : 2;
+    else if (ending.startsWith('εν')) length = ending.length === 2 ? 2 : 3;
+  } else if (question.tense === 'Perfect' && question.voice === 'Active') {
+    if (question.gender === 'Feminine' && ending.startsWith('κυ')) length = 2;
+    else if (ending.startsWith('κω')) length = 2;
+    else if (ending.startsWith('κο')) length = ending.startsWith('κοτ') ? 3 : 2;
+  } else if (question.tense === 'Perfect' && question.voice === 'Middle/passive') {
+    if (ending.startsWith('μεν')) length = 3;
+  }
+  return length === undefined ? undefined : { start: 0, length };
+}
+
+function verbPrefixHighlightLength(question: { tense: string; answer: string }, verb: LevelTwoVerb | 'εἰμί') {
+  if (question.tense === 'Imperfect' || question.tense === 'Aorist') {
+    return /^[ἐἔἤἦ]/u.test(question.answer) ? 1 : 0;
+  }
+  if (question.tense === 'Pluperfect') return question.answer.startsWith('ἐ') ? 3 : 0;
+  if (question.tense === 'Perfect') {
+    if (verb === 'λύω' && question.answer.startsWith('λε')) return 2;
+    if (verb === 'λαμβάνω' && question.answer.startsWith('εἴ')) return 2;
+  }
+  return 0;
+}
+
+function participlePrefixHighlightLength(question: ParticipleQuestion) {
+  return question.tense === 'Perfect' && question.answer.startsWith('λε') ? 2 : 0;
+}
+
+function ReferenceScreen() {
+  const [referenceSection, setReferenceSection] = useState<'Nouns' | 'Verbs' | 'Participles'>('Nouns');
+  const [selectedVerb, setSelectedVerb] = useState<LevelTwoVerb | 'εἰμί'>('λύω');
+  const referenceVerbQuestions = selectedVerb === 'λύω' ? verbQuestions : selectedVerb === 'λαμβάνω' ? lambanoVerbQuestions : eimiQuestions;
+  const verbGroups = [...new Set(referenceVerbQuestions.map(({ tense, voice }) => `${tense}|${voice}`))];
+  const referenceParticipleQuestions = selectedVerb === 'λύω' ? participleQuestions : selectedVerb === 'λαμβάνω' ? lambanoParticipleQuestions : [];
+  const participleGroups = [...new Set(referenceParticipleQuestions.map(({ tense, voice, gender }) => `${tense}|${voice}|${gender}`))];
+
+  return <View>
+    <View style={styles.categoryPicker}>{(['Nouns', 'Verbs', 'Participles'] as const).map((section) => <Pressable key={section} accessibilityRole="button" accessibilityState={{ selected: referenceSection === section }} onPress={() => { setReferenceSection(section); if (section === 'Participles' && selectedVerb === 'εἰμί') setSelectedVerb('λύω'); }} style={[styles.categoryButton, referenceSection === section && styles.categoryButtonSelected]}><Text style={[styles.categoryButtonText, referenceSection === section && styles.categoryButtonTextSelected]}>{section}</Text></Pressable>)}</View>
+    <Text style={styles.chartLegend}><Text style={styles.chartConnection}>Blue</Text> marks connecting vowels and participle markers; <Text style={styles.chartAugment}>green</Text> marks augments or reduplication; <Text style={styles.chartEnding}>red</Text> marks the remaining endings.</Text>
+    {referenceSection === 'Nouns' ? <>
+      <Text style={styles.groupLabel}>NOUN PARADIGMS · SINGULAR AND PLURAL</Text>
+      {nounReferenceCharts.map((chart) => <View key={chart.title} style={styles.chartCard}>
+        <Text style={styles.sectionTitle}>{chart.title}</Text>
+        <Text style={styles.chartSubtitle}>{chart.declension} · {chart.gender}</Text>
+        <ChartTable headers={['Case', 'Singular', 'Plural']} rows={chart.rows} endingAt={(rowIndex, cellIndex) => cellIndex > 0 ? nounReferenceEndings[`${chart.declension}|${chart.gender}`][rowIndex][cellIndex - 1] : undefined} />
+      </View>)}
+    </> : <>
+      <Text style={styles.groupLabel}>{referenceSection === 'Verbs' ? 'VERB PARADIGMS' : 'PARTICIPLE PARADIGMS'}</Text>
+      <View style={styles.referenceVerbPicker}>{(referenceSection === 'Verbs' ? [...levelTwoVerbOptions, 'εἰμί' as const] : levelTwoVerbOptions).map((verb) => <Pressable key={verb} accessibilityRole="button" accessibilityState={{ selected: selectedVerb === verb }} onPress={() => setSelectedVerb(verb)} style={[styles.categoryButton, selectedVerb === verb && styles.categoryButtonSelected]}><Text style={[styles.categoryButtonText, selectedVerb === verb && styles.categoryButtonTextSelected]}>{verb}</Text></Pressable>)}</View>
+      {referenceSection === 'Verbs' ? verbGroups.map((group) => {
+        const [tense, voice] = group.split('|');
+        const groupQuestions = referenceVerbQuestions.filter((question) => question.tense === tense && question.voice === voice);
+        const questionSegments = groupQuestions.map((question, index) => {
+          if (selectedVerb === 'εἰμί') return { connection: '', ending: eimiReferenceEndings[tense][index] };
+          return verbReferenceSegments(question as VerbQuestion, selectedVerb);
+        });
+        const personLabel = (person: string, number: string) => `${person === 'First' ? '1st' : person === 'Second' ? '2nd' : '3rd'} person ${number.toLowerCase()}`;
+        return <View key={group} style={styles.chartCard}>
+          <Text style={styles.sectionTitle}>{tense === 'Aorist' && selectedVerb === 'λαμβάνω' ? 'Aorist (2nd)' : tense} · {voiceLabel(voice)}</Text>
+          <ChartTable headers={['Person', 'Form']} rows={groupQuestions.map((question) => [personLabel(question.person, question.number), question.answer])} endingAt={(rowIndex, cellIndex) => cellIndex === 1 ? questionSegments[rowIndex].ending : undefined} connectionAt={(rowIndex, cellIndex) => cellIndex === 1 ? questionSegments[rowIndex].connection : undefined} prefixLengthAt={(rowIndex, cellIndex) => cellIndex === 1 ? verbPrefixHighlightLength(groupQuestions[rowIndex], selectedVerb) : 0} />
+        </View>;
+      }) : participleGroups.map((group) => {
+        const [tense, voice, gender] = group.split('|');
+        const groupQuestions = referenceParticipleQuestions.filter((question) => question.tense === tense && question.voice === voice && question.gender === gender);
+        const grammaticalCases = [...new Set(groupQuestions.map((question) => question.grammaticalCase))];
+        const caseForms = grammaticalCases.map((grammaticalCase) => ({
+          grammaticalCase,
+          singular: groupQuestions.find((question) => question.grammaticalCase === grammaticalCase && question.number === 'Singular'),
+          plural: groupQuestions.find((question) => question.grammaticalCase === grammaticalCase && question.number === 'Plural'),
+        }));
+        return <View key={group} style={styles.chartCard}>
+          <Text style={styles.sectionTitle}>{tense === 'Aorist' && selectedVerb === 'λαμβάνω' ? 'Aorist (2nd)' : tense} participle · {voiceLabel(voice)}</Text>
+          <Text style={styles.chartSubtitle}>{gender}</Text>
+          <ChartTable headers={['Case', 'Singular', 'Plural']} rows={caseForms.map(({ grammaticalCase, singular, plural }) => [grammaticalCase, singular?.answer ?? '—', plural?.answer ?? '—'])} endingAt={(rowIndex, cellIndex) => {
+            const caseForm = caseForms[rowIndex];
+            if (cellIndex === 1) return caseForm?.singular?.ending;
+            if (cellIndex === 2) return caseForm?.plural?.ending;
+            return undefined;
+          }} connectionRangeAt={(rowIndex, cellIndex) => {
+            const caseForm = caseForms[rowIndex];
+            const question = cellIndex === 1 ? caseForm?.singular : cellIndex === 2 ? caseForm?.plural : undefined;
+            return question ? participleMarkerRange(question, selectedVerb as LevelTwoVerb) : undefined;
+          }} prefixLengthAt={(rowIndex, cellIndex) => {
+            const caseForm = caseForms[rowIndex];
+            const question = cellIndex === 1 ? caseForm?.singular : cellIndex === 2 ? caseForm?.plural : undefined;
+            return question ? participlePrefixHighlightLength(question) : 0;
+          }} />
+        </View>;
+      })}
+    </>}
+  </View>;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<Tab>('Learn');
   const [studyCategory, setStudyCategory] = useState<StudyCategory>('Nouns');
@@ -1025,12 +1270,12 @@ export default function App() {
                 </View>
               </>}
             </>
-          ) : (
+          ) : activeTab === 'Reference' ? <ReferenceScreen /> : (
             <View style={styles.promptCard}><Text style={styles.declension}>{activeTab === 'Progress' ? 'Practice as you learn' : 'Keep building your Greek.'}</Text><Text style={styles.feedbackHint}>Your declension practice is ready in the Learn tab.</Text><Pressable onPress={() => setActiveTab('Learn')} style={styles.nextButton}><Text style={styles.nextButtonText}>Go to Level 1 →</Text></Pressable></View>
           )}
         </ScrollView>
 
-        <View style={styles.tabBar}>{tabs.map((tab, index) => { const selected = tab === activeTab; return <Pressable key={tab} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setActiveTab(tab)} style={styles.tab}><Text style={[styles.tabIcon, selected && styles.selectedTabText]}>{['⌂', '▤', '◷', '○'][index]}</Text><Text style={[styles.tabLabel, selected && styles.selectedTabText]}>{tab}</Text></Pressable>; })}</View>
+        <View style={styles.tabBar}>{tabs.map((tab, index) => { const selected = tab === activeTab; return <Pressable key={tab} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setActiveTab(tab)} style={styles.tab}><Text style={[styles.tabIcon, selected && styles.selectedTabText]}>{['⌂', '▤', '▦', '◷', '○'][index]}</Text><Text style={[styles.tabLabel, selected && styles.selectedTabText]}>{tab}</Text></Pressable>; })}</View>
       </View>
     </SafeAreaView>
   );
@@ -1048,6 +1293,7 @@ const styles = StyleSheet.create({
   feedback: { borderRadius: 13, padding: 14, marginBottom: 15 }, feedbackCorrect: { backgroundColor: colors.greenLight }, feedbackWrong: { backgroundColor: '#F8EAE4' }, feedbackTitle: { fontSize: 14, fontWeight: '700' }, feedbackCorrectText: { color: colors.green }, feedbackWrongText: { color: '#9E4B36' }, feedbackHint: { color: colors.muted, fontSize: 12, marginTop: 5, lineHeight: 18 }, nextButton: { minHeight: 52, borderRadius: 14, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center', marginTop: 4 }, nextButtonDisabled: { backgroundColor: '#A9B1A5' }, nextButtonText: { color: colors.white, fontSize: 15, fontWeight: '700' }, nextArrow: { fontSize: 18 },
   categoryPicker: { flexDirection: 'row', gap: 9, marginBottom: 20 }, categoryButton: { borderRadius: 13, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, paddingHorizontal: 12, paddingVertical: 11 }, categoryButtonSelected: { backgroundColor: colors.green, borderColor: colors.green }, categoryButtonText: { color: colors.muted, fontSize: 13, fontWeight: '700' }, categoryButtonTextSelected: { color: colors.white }, groupLabel: { color: colors.muted, fontSize: 9, fontWeight: '700', letterSpacing: 1.3, marginBottom: 9 },
   levelCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 18, marginBottom: 12 }, startLevelButton: { backgroundColor: colors.green, borderRadius: 11, paddingHorizontal: 16, paddingVertical: 11 }, startLevelButtonText: { color: colors.white, fontSize: 13, fontWeight: '700' }, practiceToolbar: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 20 }, toolbarDropdown: { flex: 1 }, toolbarPatternSettings: { marginBottom: 0 }, backButton: { alignSelf: 'flex-start', marginBottom: 0, paddingVertical: 13, paddingRight: 2 }, backButtonText: { color: colors.green, fontSize: 13, fontWeight: '700' },
+  referenceVerbPicker: { flexDirection: 'row', gap: 9, marginBottom: 20 }, chartCard: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 16, marginBottom: 12 }, chartSubtitle: { color: colors.muted, fontSize: 11, marginTop: 5, marginBottom: 12 }, chartLegend: { color: colors.muted, fontSize: 11, marginTop: -10, marginBottom: 16 }, chartHeaderRow: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 8 }, chartRow: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 8 }, chartHeaderCell: { flex: 1, color: colors.muted, fontSize: 10, fontWeight: '700' }, chartCell: { flex: 1, color: colors.ink, fontSize: 12 }, chartCaseCell: { flex: 1.1 }, chartGreekCell: { fontSize: 15, fontWeight: '500' }, chartEnding: { color: '#B34432', fontWeight: '700' }, chartConnection: { color: '#2876B5', fontWeight: '700' }, chartAugment: { color: '#168A3A', fontWeight: '700' },
   levelPicker: { flexDirection: 'row', gap: 9, marginBottom: 15 }, levelButton: { borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, paddingHorizontal: 16, paddingVertical: 9 }, levelButtonSelected: { backgroundColor: colors.green, borderColor: colors.green }, levelButtonText: { color: colors.muted, fontSize: 12, fontWeight: '600' }, levelButtonTextSelected: { color: colors.white },
   patternSettings: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 14, marginBottom: 20, overflow: 'hidden' }, patternSettingsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 15, paddingVertical: 13 }, patternSettingsTitle: { color: colors.ink, fontSize: 13, fontWeight: '700' }, patternSettingsSummary: { color: colors.green, fontSize: 11, fontWeight: '600' }, patternOptions: { borderTopWidth: 1, borderTopColor: colors.line, paddingHorizontal: 13, paddingVertical: 8 }, patternOption: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 }, patternOptionSelected: {}, patternCheck: { width: 19, height: 19, textAlign: 'center', overflow: 'hidden', borderWidth: 1, borderColor: '#B8B9B1', borderRadius: 5, marginRight: 10, color: colors.white, fontSize: 12, lineHeight: 17 }, patternCheckSelected: { backgroundColor: colors.green, borderColor: colors.green }, patternOptionText: { color: colors.muted, fontSize: 12 }, patternOptionTextSelected: { color: colors.ink, fontWeight: '600' }, emptyPatterns: { backgroundColor: colors.white, borderRadius: 18, padding: 21, borderWidth: 1, borderColor: colors.line },
   tabBar: { flexDirection: 'row', justifyContent: 'space-around', backgroundColor: colors.white, borderTopColor: colors.line, borderTopWidth: 1, paddingTop: 10, paddingBottom: 8 }, tab: { alignItems: 'center', minWidth: 58 }, tabIcon: { color: '#92948B', fontSize: 19, height: 23 }, tabLabel: { color: '#92948B', fontSize: 10, marginTop: 2 }, selectedTabText: { color: colors.green, fontWeight: '700' },
